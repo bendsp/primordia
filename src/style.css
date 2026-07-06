@@ -1,0 +1,65 @@
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0d10;
+  color: #c9d1d9;
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+main {
+  display: flex;
+  height: 100vh;
+}
+
+#stage {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+}
+
+canvas#view {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#sidebar {
+  width: 330px;
+  flex: none;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-left: 1px solid #1d232c;
+}
+
+/* charts */
+.chart {
+  background: #12161c;
+  border: 1px solid #1d232c;
+  border-radius: 4px;
+  padding: 6px 2px 2px;
+}
+
+.chart .u-title {
+  color: #898781;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chart .u-legend {
+  color: #898781;
+  font-size: 11px;
+}
+
+.chart .u-legend .u-value {
+  color: #c3c2b7;
+}
