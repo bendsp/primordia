@@ -6,6 +6,7 @@ import { GENES } from './sim/genome';
 import { Renderer } from './render/renderer';
 import { buildPanel, type AppControls } from './ui/panel';
 import { Charts } from './ui/charts';
+import type { Pane } from 'tweakpane';
 import {
   makeSnapshot,
   applySnapshot,
@@ -16,13 +17,17 @@ import {
 } from './state/serializer';
 
 const params = defaultParams();
-const app: AppControls = { paused: false, stepTicks: 0, seed: 1337 };
+const app: AppControls = {
+  paused: true,
+  setupLocked: false,
+  seed: 1337,
+};
 
 const world = new World(params, app.seed);
 world.reset(app.seed);
 
 // ---- stats: one add() per line on a chart; same `chart` id = same plot ----
-const stats = new StatsRecorder(5, 2000);
+const stats = new StatsRecorder(TICKS_PER_DAY);
 
 stats.add({
   key: 'population',
@@ -57,38 +62,18 @@ for (const name of ['speed', 'vision'] as const) {
     },
   });
 }
+stats.recordNow(world);
 
 // ---- wiring ----
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const renderer = new Renderer(canvas);
 const charts = new Charts(document.getElementById('charts')!, stats);
+charts.update();
 setupSidebarResize();
 
-const pane = buildPanel(document.getElementById('panel')!, params, app, {
-  onRestart: () => {
-    world.reset(app.seed);
-    stats.clear();
-    charts.update();
-  },
-  onSave: () => downloadSnapshot(makeSnapshot(world, params, stats)),
-  onLoad: async () => {
-    const snap = await pickSnapshotFile();
-    if (snap) {
-      applySnapshot(snap, world, params, stats);
-      pane.refresh();
-      charts.update();
-    }
-  },
-  onQuicksave: () => quicksave(makeSnapshot(world, params, stats)),
-  onQuickload: () => {
-    const snap = quickload();
-    if (snap) {
-      applySnapshot(snap, world, params, stats);
-      pane.refresh();
-      charts.update();
-    }
-  },
-});
+const panelContainer = document.getElementById('panel')!;
+let pane: Pane | null = null;
+renderPanel();
 
 // ---- main loop: UI speed is days/sec; the sim still advances in ticks ----
 let lastFrame = performance.now();
@@ -100,11 +85,6 @@ function frame(): void {
   lastFrame = now;
 
   if (!app.paused) tickAccum += params.daysPerSecond * TICKS_PER_DAY * elapsedSeconds;
-  if (app.stepTicks > 0) {
-    tickAccum += app.stepTicks;
-    app.stepTicks = 0;
-  }
-
   const ticksToRun = Math.min(5000, Math.floor(tickAccum));
   if (ticksToRun > 0) {
     tickAccum -= ticksToRun;
@@ -121,6 +101,81 @@ setInterval(() => charts.update(), 250);
 
 // console access for poking at a running sim
 Object.assign(window, { primordia: { world, params, stats, app } });
+
+function startWorld(): void {
+  world.reset(app.seed);
+  stats.clear();
+  stats.recordNow(world);
+  tickAccum = 0;
+  app.setupLocked = true;
+  app.paused = false;
+  charts.update();
+  renderPanel();
+}
+
+function pauseWorld(): void {
+  app.paused = true;
+  renderPanel();
+}
+
+function resumeWorld(): void {
+  app.paused = false;
+  renderPanel();
+}
+
+function resetSetup(): void {
+  world.reset(app.seed);
+  stats.clear();
+  stats.recordNow(world);
+  tickAccum = 0;
+  app.setupLocked = false;
+  app.paused = true;
+  charts.update();
+  renderPanel();
+}
+
+function previewSetup(): void {
+  if (app.setupLocked) return;
+  world.reset(app.seed);
+  stats.clear();
+  stats.recordNow(world);
+  tickAccum = 0;
+  charts.update();
+}
+
+function renderPanel(): void {
+  pane?.dispose();
+  panelContainer.replaceChildren();
+  pane = buildPanel(panelContainer, params, app, {
+    onStart: startWorld,
+    onPause: pauseWorld,
+    onResume: resumeWorld,
+    onResetSetup: resetSetup,
+    onPreviewSetup: previewSetup,
+    onSave: () => downloadSnapshot(makeSnapshot(world, params, stats)),
+    onLoad: async () => {
+      const snap = await pickSnapshotFile();
+      if (snap) {
+        applySnapshot(snap, world, params, stats);
+        app.setupLocked = true;
+        app.paused = true;
+        renderPanel();
+        charts.update();
+      }
+    },
+    onQuicksave: () => quicksave(makeSnapshot(world, params, stats)),
+    onQuickload: () => {
+      const snap = quickload();
+      if (snap) {
+        applySnapshot(snap, world, params, stats);
+        app.setupLocked = true;
+        app.paused = true;
+        renderPanel();
+        charts.update();
+      }
+    },
+  });
+}
 
 function setupSidebarResize(): void {
   const sidebar = document.getElementById('sidebar')!;

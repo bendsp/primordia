@@ -5,12 +5,12 @@ vision, hue), spend energy to live, move, see, and reproduce, and eat food
 pellets that spawn across a toroidal world. Selection does the rest.
 
 The simulator runs on fixed backend ticks. The UI speaks in days, where one day
-is 1000 ticks, so controls and charts are easier to narrate and record.
+is 500 ticks, so controls and charts are easier to narrate and record.
 
 ```sh
 npm install
 npm run dev        # sim at http://localhost:5173
-npm run headless   # run without a browser: npm run headless -- <ticks> <seed>
+npm run headless   # run without a browser: npm run headless -- <days> <seed>
 ```
 
 ## Extending it

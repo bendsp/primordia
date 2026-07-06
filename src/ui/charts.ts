@@ -35,7 +35,7 @@ export class Charts {
           title,
           width: el.clientWidth || 300,
           height: CHART_HEIGHT,
-          scales: { x: { time: false } },
+          scales: { x: { time: false, range: (_u, _min, max) => [0, Math.max(1, max)] } },
           series: [
             { label: 'day' },
             ...defs.map((d) => ({
@@ -43,6 +43,8 @@ export class Charts {
               stroke: d.color,
               width: 1.5,
               points: { show: false },
+              value: (u: uPlot, rawValue: number, seriesIdx: number, idx: number | null) =>
+                formatLegendValue(idx == null ? latestValue(u.data[seriesIdx]) : rawValue),
             })),
           ],
           axes: [AXIS, AXIS],
@@ -62,6 +64,7 @@ export class Charts {
   update(): void {
     for (const p of this.plots) {
       p.u.setData([this.stats.ticks.map((tick) => tick / TICKS_PER_DAY), ...p.keys.map((k) => this.stats.values.get(k)!)] as uPlot.AlignedData);
+      p.u.setLegend({ idx: Math.max(0, this.stats.ticks.length - 1) }, false);
     }
   }
 
@@ -70,4 +73,21 @@ export class Charts {
       p.u.setSize({ width: p.el.clientWidth, height: CHART_HEIGHT });
     }
   }
+}
+
+function latestValue(data: uPlot.AlignedData[number]): number | null | undefined {
+  for (let i = data.length - 1; i >= 0; i--) {
+    const value = data[i];
+    if (value != null) return value;
+  }
+  return null;
+}
+
+function formatLegendValue(value: number | null | undefined): string {
+  if (value == null) return '--';
+  if (Number.isInteger(value)) return String(value);
+  const abs = Math.abs(value);
+  if (abs >= 10) return value.toFixed(1);
+  if (abs >= 1) return value.toFixed(2);
+  return value.toFixed(3);
 }

@@ -30,7 +30,7 @@ export interface ParamMeta {
 }
 
 export const PARAM_META: Record<keyof SimParams, ParamMeta> = {
-  daysPerSecond: { folder: 'run', label: 'days / second', min: 0.01, max: 1, step: 0.01 },
+  daysPerSecond: { folder: 'run', label: 'speed', min: 0.01, max: 5, step: 0.01 },
   foodSpawnPerDay: { folder: 'food', label: 'food / day', min: 0, max: 1000, step: 5 },
   initialFood: { folder: 'food', label: 'initial food', min: 0, max: 1000, step: 10 },
   maxFood: { folder: 'food', label: 'food cap', min: 0, max: 5000, step: 50 },
@@ -65,4 +65,4 @@ export function defaultParams(): SimParams {
   };
 }
 
-export const TICKS_PER_DAY = 1000;
+export const TICKS_PER_DAY = 500;

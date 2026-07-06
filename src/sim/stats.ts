@@ -19,8 +19,8 @@ export class StatsRecorder {
   values = new Map<string, (number | null)[]>();
 
   constructor(
-    readonly sampleEvery = 5,
-    readonly maxSamples = 2000,
+    readonly sampleEvery = 500,
+    readonly maxSamples = Number.POSITIVE_INFINITY,
   ) {}
 
   add(def: SeriesDef): void {
@@ -30,6 +30,18 @@ export class StatsRecorder {
 
   record(world: World): void {
     if (world.tickCount % this.sampleEvery !== 0) return;
+    this.recordNow(world);
+  }
+
+  recordNow(world: World): void {
+    if (this.ticks[this.ticks.length - 1] === world.tickCount) {
+      for (const def of this.defs) {
+        const series = this.values.get(def.key)!;
+        series[series.length - 1] = def.compute(world);
+      }
+      return;
+    }
+
     this.ticks.push(world.tickCount);
     for (const def of this.defs) this.values.get(def.key)!.push(def.compute(world));
     if (this.ticks.length > this.maxSamples) {
