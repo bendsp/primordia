@@ -56,6 +56,7 @@ export class Charts {
     }
 
     window.addEventListener('resize', () => this.resize());
+    new ResizeObserver(() => this.resize()).observe(container);
   }
 
   update(): void {

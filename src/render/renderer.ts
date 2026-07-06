@@ -4,7 +4,7 @@ import { CELL_RADIUS } from '../sim/cell';
 import { FOOD_RADIUS } from '../sim/world';
 
 const WORLD_BG = '#10141a';
-const FOOD_COLOR = '#199e70';
+const FOOD_COLOR = '#f3f0e7';
 
 export class Renderer {
   private ctx: CanvasRenderingContext2D;

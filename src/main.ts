@@ -62,6 +62,7 @@ for (const name of ['speed', 'vision'] as const) {
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const renderer = new Renderer(canvas);
 const charts = new Charts(document.getElementById('charts')!, stats);
+setupSidebarResize();
 
 const pane = buildPanel(document.getElementById('panel')!, params, app, {
   onRestart: () => {
@@ -120,3 +121,43 @@ setInterval(() => charts.update(), 250);
 
 // console access for poking at a running sim
 Object.assign(window, { primordia: { world, params, stats, app } });
+
+function setupSidebarResize(): void {
+  const sidebar = document.getElementById('sidebar')!;
+  const resizer = document.getElementById('sidebar-resizer')!;
+  const savedWidth = Number(localStorage.getItem('primordia.sidebarWidth') ?? 0);
+  if (savedWidth > 0) sidebar.style.width = `${savedWidth}px`;
+
+  let dragging = false;
+
+  const setWidthFromPointer = (clientX: number): void => {
+    const min = Number.parseFloat(getComputedStyle(sidebar).minWidth) || 320;
+    const max = Math.min(window.innerWidth * 0.6, 760);
+    const width = Math.max(min, Math.min(max, window.innerWidth - clientX));
+    sidebar.style.width = `${width}px`;
+    localStorage.setItem('primordia.sidebarWidth', String(Math.round(width)));
+  };
+
+  resizer.addEventListener('pointerdown', (event) => {
+    dragging = true;
+    resizer.setPointerCapture(event.pointerId);
+    resizer.classList.add('is-dragging');
+    document.body.classList.add('is-resizing-sidebar');
+    event.preventDefault();
+  });
+
+  resizer.addEventListener('pointermove', (event) => {
+    if (dragging) setWidthFromPointer(event.clientX);
+  });
+
+  const stopDragging = (event: PointerEvent): void => {
+    if (!dragging) return;
+    dragging = false;
+    if (resizer.hasPointerCapture(event.pointerId)) resizer.releasePointerCapture(event.pointerId);
+    resizer.classList.remove('is-dragging');
+    document.body.classList.remove('is-resizing-sidebar');
+  };
+
+  resizer.addEventListener('pointerup', stopDragging);
+  resizer.addEventListener('pointercancel', stopDragging);
+}
