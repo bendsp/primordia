@@ -1,8 +1,9 @@
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
+import { TICKS_PER_DAY } from '../core/params';
 import type { StatsRecorder, SeriesDef } from '../sim/stats';
 
-const CHART_HEIGHT = 140;
+const CHART_HEIGHT = 220;
 
 const AXIS = {
   stroke: '#898781',
@@ -36,7 +37,7 @@ export class Charts {
           height: CHART_HEIGHT,
           scales: { x: { time: false } },
           series: [
-            { label: 'tick' },
+            { label: 'day' },
             ...defs.map((d) => ({
               label: d.label,
               stroke: d.color,
@@ -59,7 +60,7 @@ export class Charts {
 
   update(): void {
     for (const p of this.plots) {
-      p.u.setData([this.stats.ticks, ...p.keys.map((k) => this.stats.values.get(k)!)] as uPlot.AlignedData);
+      p.u.setData([this.stats.ticks.map((tick) => tick / TICKS_PER_DAY), ...p.keys.map((k) => this.stats.values.get(k)!)] as uPlot.AlignedData);
     }
   }
 

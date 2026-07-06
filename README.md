@@ -4,6 +4,9 @@ An open-ended 2D cellular evolution sandbox. Cells carry a genome (speed,
 vision, hue), spend energy to live, move, see, and reproduce, and eat food
 pellets that spawn across a toroidal world. Selection does the rest.
 
+The simulator runs on fixed backend ticks. The UI speaks in days, where one day
+is 1000 ticks, so controls and charts are easier to narrate and record.
+
 ```sh
 npm install
 npm run dev        # sim at http://localhost:5173
@@ -17,7 +20,8 @@ npm run headless   # run without a browser: npm run headless -- <ticks> <seed>
 - **New gene** → add one entry to `GENES` in `src/sim/genome.ts`, then give it
   an effect (a cost, a behavior) in `World.tick()` (`src/sim/world.ts`).
 - **New chart line** → one `stats.add({...})` call in `src/main.ts`; series
-  sharing a `chart` id share a plot.
+  sharing a `chart` id share a plot. The chart x-axis renders backend ticks as
+  days.
 - **Everything is deterministic**: all randomness flows through the seeded RNG
   (`src/core/rng.ts`), so same seed + same params = same run, and saves resume
   exactly (RNG state is part of the snapshot).

@@ -1,5 +1,5 @@
 import './style.css';
-import { defaultParams } from './core/params';
+import { defaultParams, TICKS_PER_DAY } from './core/params';
 import { World } from './sim/world';
 import { StatsRecorder } from './sim/stats';
 import { GENES } from './sim/genome';
@@ -16,7 +16,7 @@ import {
 } from './state/serializer';
 
 const params = defaultParams();
-const app: AppControls = { paused: false, stepOnce: false, seed: 1337 };
+const app: AppControls = { paused: false, stepTicks: 0, seed: 1337 };
 
 const world = new World(params, app.seed);
 world.reset(app.seed);
@@ -89,15 +89,28 @@ const pane = buildPanel(document.getElementById('panel')!, params, app, {
   },
 });
 
-// ---- main loop: sim ticks per frame, charts on their own slower clock ----
+// ---- main loop: UI speed is days/sec; the sim still advances in ticks ----
+let lastFrame = performance.now();
+let tickAccum = 0;
+
 function frame(): void {
-  if (!app.paused || app.stepOnce) {
-    const n = app.stepOnce ? 1 : Math.round(params.ticksPerFrame);
-    for (let i = 0; i < n; i++) {
+  const now = performance.now();
+  const elapsedSeconds = Math.min(0.25, (now - lastFrame) / 1000);
+  lastFrame = now;
+
+  if (!app.paused) tickAccum += params.daysPerSecond * TICKS_PER_DAY * elapsedSeconds;
+  if (app.stepTicks > 0) {
+    tickAccum += app.stepTicks;
+    app.stepTicks = 0;
+  }
+
+  const ticksToRun = Math.min(5000, Math.floor(tickAccum));
+  if (ticksToRun > 0) {
+    tickAccum -= ticksToRun;
+    for (let i = 0; i < ticksToRun; i++) {
       world.tick();
       stats.record(world);
     }
-    app.stepOnce = false;
   }
   renderer.draw(world, params);
   requestAnimationFrame(frame);

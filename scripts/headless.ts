@@ -1,12 +1,13 @@
 /**
  * Run the sim without a browser — for tuning defaults, determinism checks,
- * and long experiments. Usage: npm run headless [-- <ticks> <seed>]
+ * and long experiments. Usage: npm run headless [-- <days> <seed>]
  */
-import { defaultParams } from '../src/core/params';
+import { defaultParams, TICKS_PER_DAY } from '../src/core/params';
 import { World } from '../src/sim/world';
 import { GENES } from '../src/sim/genome';
 
-const ticks = Number(process.argv[2] ?? 20000);
+const days = Number(process.argv[2] ?? 20);
+const ticks = Math.round(days * TICKS_PER_DAY);
 const seed = Number(process.argv[3] ?? 1337);
 
 const params = defaultParams();
@@ -18,11 +19,11 @@ const avgGene = (name: 'speed' | 'vision') =>
     ? NaN
     : world.cells.reduce((s, c) => s + c.genome[name], 0) / world.cells.length;
 
-console.log(`seed=${seed} ticks=${ticks}`);
-console.log('tick\tpop\tfood\tavgSpeed\tavgVision');
+console.log(`seed=${seed} days=${days} ticks=${ticks}`);
+console.log('day\tpop\tfood\tavgSpeed\tavgVision');
 const report = () =>
   console.log(
-    `${world.tickCount}\t${world.cells.length}\t${world.food.length}\t` +
+    `${(world.tickCount / TICKS_PER_DAY).toFixed(1)}\t${world.cells.length}\t${world.food.length}\t` +
       `${avgGene('speed').toFixed(3)}\t\t${avgGene('vision').toFixed(1)}`,
   );
 

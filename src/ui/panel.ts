@@ -3,7 +3,7 @@ import { PARAM_META, type SimParams } from '../core/params';
 
 export interface AppControls {
   paused: boolean;
-  stepOnce: boolean;
+  stepTicks: number;
   seed: number;
 }
 
@@ -39,14 +39,15 @@ export function buildPanel(
 
   const run = folder('run');
   run.addBinding(app, 'paused');
-  run.addButton({ title: 'step once' }).on('click', () => {
-    app.stepOnce = true;
+  run.addButton({ title: 'advance 1 day' }).on('click', () => {
+    app.stepTicks += 1000;
   });
   run.addBinding(app, 'seed', { step: 1 });
   run.addButton({ title: 'restart (seed)' }).on('click', cb.onRestart);
 
   for (const [key, meta] of Object.entries(PARAM_META) as [keyof SimParams, (typeof PARAM_META)[keyof SimParams]][]) {
     folder(meta.folder).addBinding(params, key, {
+      label: meta.label,
       min: meta.min,
       max: meta.max,
       step: meta.step,

@@ -1,6 +1,6 @@
 import type { World, Food } from '../sim/world';
 import type { Cell } from '../sim/cell';
-import type { SimParams } from '../core/params';
+import { defaultParams, TICKS_PER_DAY, type SimParams } from '../core/params';
 import type { StatsRecorder } from '../sim/stats';
 
 export interface Snapshot {
@@ -13,6 +13,31 @@ export interface Snapshot {
   cells: Cell[];
   food: Food[];
   stats: { ticks: number[]; values: Record<string, (number | null)[]> };
+}
+
+type LegacyParams = Partial<SimParams> & {
+  foodSpawnPerTick?: number;
+  ticksPerFrame?: number;
+};
+
+function normalizeParams(raw: LegacyParams): SimParams {
+  const params = { ...defaultParams(), ...raw };
+  if (raw.foodSpawnPerTick !== undefined && raw.foodSpawnPerDay === undefined) {
+    params.foodSpawnPerDay = raw.foodSpawnPerTick * TICKS_PER_DAY;
+  }
+  if (raw.ticksPerFrame !== undefined && raw.daysPerSecond === undefined) {
+    params.daysPerSecond = (raw.ticksPerFrame * 60) / TICKS_PER_DAY;
+  }
+  if (raw.baseMetabolism !== undefined && raw.baseMetabolism <= 1) {
+    params.baseMetabolism = raw.baseMetabolism * TICKS_PER_DAY;
+  }
+  if (raw.moveCost !== undefined && raw.moveCost <= 0.2) {
+    params.moveCost = raw.moveCost * TICKS_PER_DAY;
+  }
+  if (raw.visionCost !== undefined && raw.visionCost <= 0.01) {
+    params.visionCost = raw.visionCost * TICKS_PER_DAY;
+  }
+  return params;
 }
 
 export function makeSnapshot(world: World, params: SimParams, stats: StatsRecorder): Snapshot {
@@ -40,7 +65,7 @@ export function applySnapshot(
   params: SimParams,
   stats: StatsRecorder,
 ): void {
-  Object.assign(params, snap.params);
+  Object.assign(params, normalizeParams(snap.params as LegacyParams));
   world.rng.state = snap.rngState >>> 0;
   world.tickCount = snap.tickCount;
   world.foodAccum = snap.foodAccum;

@@ -1,5 +1,5 @@
 import { RNG } from '../core/rng';
-import type { SimParams } from '../core/params';
+import { TICKS_PER_DAY, type SimParams } from '../core/params';
 import { CELL_RADIUS, type Cell } from './cell';
 import { mutate, randomGenome } from './genome';
 
@@ -10,11 +10,9 @@ export interface Food {
 
 export const WORLD_WIDTH = 1600;
 export const WORLD_HEIGHT = 1200;
-export const FOOD_RADIUS = 2;
+export const FOOD_RADIUS = 4;
 
 const EAT_RADIUS = CELL_RADIUS + FOOD_RADIUS;
-const INITIAL_FOOD = 300;
-const MAX_FOOD = 4000;
 const WANDER_JITTER = 0.35;
 
 // spatial hash for food lookups, rebuilt each tick (food counts stay small)
@@ -34,7 +32,7 @@ export class World {
   cells: Cell[] = [];
   food: Food[] = [];
   tickCount = 0;
-  /** fractional food-spawn carryover so foodSpawnPerTick can be < 1 */
+  /** fractional food-spawn carryover so foodSpawnPerDay can be below 1/day */
   foodAccum = 0;
   rng: RNG;
 
@@ -62,15 +60,15 @@ export class World {
         genome: randomGenome(this.rng),
       });
     }
-    for (let i = 0; i < INITIAL_FOOD; i++) this.spawnFood();
+    for (let i = 0; i < this.params.initialFood; i++) this.spawnFood();
   }
 
   tick(): void {
     const p = this.params;
     this.tickCount++;
 
-    this.foodAccum = Math.min(this.foodAccum + p.foodSpawnPerTick, 100);
-    while (this.foodAccum >= 1 && this.food.length < MAX_FOOD) {
+    this.foodAccum = Math.min(this.foodAccum + p.foodSpawnPerDay / TICKS_PER_DAY, 100);
+    while (this.foodAccum >= 1 && this.food.length < p.maxFood) {
       this.spawnFood();
       this.foodAccum -= 1;
     }
@@ -83,7 +81,9 @@ export class World {
       cell.age++;
 
       // pay for existing: quadratic move cost so speed is a real trade-off
-      cell.energy -= p.baseMetabolism + p.moveCost * g.speed * g.speed + p.visionCost * g.vision;
+      cell.energy -=
+        (p.baseMetabolism + p.moveCost * g.speed * g.speed + p.visionCost * g.vision) /
+        TICKS_PER_DAY;
       if (cell.energy <= 0) continue; // dead — removed below, draws no RNG
 
       // sense: steer toward nearest visible food, otherwise wander

@@ -1,6 +1,7 @@
 import type { World } from '../sim/world';
 import type { SimParams } from '../core/params';
 import { CELL_RADIUS } from '../sim/cell';
+import { FOOD_RADIUS } from '../sim/world';
 
 const WORLD_BG = '#10141a';
 const FOOD_COLOR = '#199e70';
@@ -37,7 +38,7 @@ export class Renderer {
     // food: tiny squares, one batched fill
     ctx.fillStyle = FOOD_COLOR;
     for (const f of world.food) {
-      ctx.fillRect(f.x - 1.5, f.y - 1.5, 3, 3);
+      ctx.fillRect(f.x - FOOD_RADIUS, f.y - FOOD_RADIUS, FOOD_RADIUS * 2, FOOD_RADIUS * 2);
     }
 
     if (params.showVision) {
@@ -61,7 +62,7 @@ export class Renderer {
 
     if (world.cells.length === 0) {
       ctx.fillStyle = '#c3c2b7';
-      ctx.font = '48px ui-monospace, monospace';
+      ctx.font = '96px ui-monospace, monospace';
       ctx.textAlign = 'center';
       ctx.fillText('extinct', world.width / 2, world.height / 2);
     }

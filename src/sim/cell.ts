@@ -1,6 +1,6 @@
 import type { Genome } from './genome';
 
-export const CELL_RADIUS = 4;
+export const CELL_RADIUS = 12;
 
 export interface Cell {
   x: number;
